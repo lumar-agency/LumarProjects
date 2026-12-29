@@ -1,4 +1,4 @@
-import type { ActiveSession, StaffRole } from '@lumarcoffe/shared';
+import type { ActiveSession, QuickPinEntry, StaffRole } from '@lumarcoffe/shared';
 import type { FastifyInstance } from 'fastify';
 import crypto from 'node:crypto';
 import { z } from 'zod';
@@ -14,6 +14,17 @@ const customerSessionSchema = z.object({
 });
 
 export async function authRoutes(app: FastifyInstance): Promise<void> {
+  app.get('/api/auth/quick-pins', async () => {
+    const rows = db
+      .prepare(
+        `SELECT id, name, role, access_pin as pin
+         FROM staff_members WHERE is_active = 1 ORDER BY created_at ASC`
+      )
+      .all<QuickPinEntry>();
+
+    return { pins: rows };
+  });
+
   app.post('/api/auth/staff-session', async (request, reply) => {
     const parsed = staffLoginSchema.safeParse(request.body);
     if (!parsed.success) {
@@ -23,9 +34,10 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     const hashed = hashPin(parsed.data.pin);
     const staff = db
       .prepare(
-        `SELECT id, name, role FROM staff_members WHERE pin_hash = ? AND is_active = 1 LIMIT 1`
+        `SELECT id, name, role FROM staff_members
+         WHERE (pin_hash = ? OR access_pin = ?) AND is_active = 1 LIMIT 1`
       )
-      .get(hashed) as { id: string; name: string; role: StaffRole } | undefined;
+      .get(hashed, parsed.data.pin) as { id: string; name: string; role: StaffRole } | undefined;
 
     if (!staff) {
       return reply.code(401).send({ error: 'INVALID_PIN', message: 'PIN inválido ou funcionário inativo.' });

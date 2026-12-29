@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { db, hashPin } from '../db/connection.js';
 import { enforceStaffQuota, getQuotaSummary } from '../middleware/quotaGuard.js';
 import { requireValidSession } from '../middleware/sessionGuard.js';
+import { broadcastLanEvent } from '../realtime/socketHub.js';
 
 const createStaffSchema = z.object({
   name: z.string().min(2),
@@ -16,7 +17,7 @@ export async function staffRoutes(app: FastifyInstance): Promise<void> {
   app.get('/api/staff', { preHandler: [requireValidSession] }, async () => {
     const rows = db
       .prepare(
-        `SELECT id, name, role, is_active as isActive, created_at as createdAt
+        `SELECT id, name, role, access_pin as accessPin, is_active as isActive, created_at as createdAt
          FROM staff_members WHERE is_active = 1 ORDER BY created_at ASC`
       )
       .all() as Array<Omit<StaffMember, 'isActive'> & { isActive: number }>;
@@ -40,10 +41,18 @@ export async function staffRoutes(app: FastifyInstance): Promise<void> {
       const now = new Date().toISOString();
 
       db.prepare(
-        `INSERT INTO staff_members (id, name, role, pin_hash, is_active, created_at)
-         VALUES (?, ?, ?, ?, 1, ?)`
-      ).run(id, parsed.data.name, parsed.data.role, hashPin(parsed.data.pin), now);
+        `INSERT INTO staff_members (id, name, role, pin_hash, access_pin, is_active, created_at)
+         VALUES (?, ?, ?, ?, ?, 1, ?)`
+      ).run(
+        id,
+        parsed.data.name,
+        parsed.data.role,
+        hashPin(parsed.data.pin),
+        parsed.data.pin,
+        now
+      );
 
+      broadcastLanEvent('staff:updated', { staffId: id });
       return reply.code(201).send({ id, quota: getQuotaSummary() });
     }
   );
@@ -53,11 +62,13 @@ export async function staffRoutes(app: FastifyInstance): Promise<void> {
     { preHandler: [requireValidSession] },
     async (request, reply) => {
       const { id } = request.params as { id: string };
-      const activeCount = (
-        db.prepare(`SELECT COUNT(*) as total FROM staff_members WHERE is_active = 1`).get() as {
-          total: number;
-        }
-      ).total;
+      const activeCount = Number(
+        (
+          db.prepare(`SELECT COUNT(*) as total FROM staff_members WHERE is_active = 1`).get() as {
+            total: number;
+          }
+        ).total
+      );
 
       if (activeCount <= 1) {
         return reply.code(400).send({
@@ -67,6 +78,7 @@ export async function staffRoutes(app: FastifyInstance): Promise<void> {
       }
 
       db.prepare(`UPDATE staff_members SET is_active = 0 WHERE id = ?`).run(id);
+      broadcastLanEvent('staff:updated', { staffId: id, removed: true });
       return { ok: true, quota: getQuotaSummary() };
     }
   );

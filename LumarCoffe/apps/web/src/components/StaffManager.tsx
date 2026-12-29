@@ -1,6 +1,12 @@
-import type { PlanQuotaSummary, StaffMember, StaffRole } from '@lumarcoffe/shared';
+import type {
+  ActiveSession,
+  PlanQuotaSummary,
+  StaffMember,
+  StaffRole,
+} from '@lumarcoffe/shared';
 import React, { useCallback, useEffect, useState } from 'react';
-import { lanFetch } from '../services/apiClient';
+import { lanFetch, saveActiveSession } from '../services/apiClient';
+import { subscribeRealtimeEvents } from '../services/realtimeBus';
 
 const ROLE_LABELS: Record<StaffRole, string> = {
   ADMIN: 'Gerente (Admin)',
@@ -8,7 +14,13 @@ const ROLE_LABELS: Record<StaffRole, string> = {
   WAITER: 'Mesa / Esplanada',
 };
 
-export function StaffManager({ onQuotaChange }: { onQuotaChange?: () => void }) {
+export function StaffManager({
+  onQuotaChange,
+  onSwitchSession,
+}: {
+  onQuotaChange?: () => void;
+  onSwitchSession?: (session: ActiveSession) => void;
+}) {
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [quota, setQuota] = useState<PlanQuotaSummary | null>(null);
   const [name, setName] = useState('');
@@ -23,12 +35,15 @@ export function StaffManager({ onQuotaChange }: { onQuotaChange?: () => void }) 
       setQuota(res.quota);
       setErrorMsg(null);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Inicie sessão para gerir funcionários.');
+      setErrorMsg(err instanceof Error ? err.message : 'Toque num dos PINs rápidos acima para ver a equipa.');
     }
   }, []);
 
   useEffect(() => {
     void loadStaff();
+    return subscribeRealtimeEvents((ev) => {
+      if (ev === 'staff:updated') void loadStaff();
+    });
   }, [loadStaff]);
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -59,6 +74,20 @@ export function StaffManager({ onQuotaChange }: { onQuotaChange?: () => void }) 
     }
   };
 
+  const loginDirectlyAs = async (memberPin?: string) => {
+    if (!memberPin) return;
+    try {
+      const nextSession = await lanFetch<ActiveSession>('/api/auth/staff-session', {
+        method: 'POST',
+        body: JSON.stringify({ pin: memberPin }),
+      });
+      saveActiveSession(nextSession);
+      onSwitchSession?.(nextSession);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Falha ao abrir sessão');
+    }
+  };
+
   const pct = quota
     ? Math.min(100, Math.round((quota.currentStaffMembers / quota.maxStaffMembers) * 100))
     : 0;
@@ -67,7 +96,7 @@ export function StaffManager({ onQuotaChange }: { onQuotaChange?: () => void }) 
     <section className="card">
       <div className="card-header">
         <div>
-          <h2>👥 Equipa & Funcionários do Café</h2>
+          <h2>👥 Equipa, PINs & Funcionários do Café</h2>
           <p className="muted">
             Até 5 funcionários incluídos na versão grátis (+2,00 €/mês por cada funcionário extra).
           </p>
@@ -106,10 +135,9 @@ export function StaffManager({ onQuotaChange }: { onQuotaChange?: () => void }) 
         </select>
         <input
           required
-          type="password"
           minLength={4}
           maxLength={12}
-          placeholder="PIN LAN (4+ dígitos)"
+          placeholder="PIN de acesso (ex: 4444)"
           value={pin}
           onChange={(e) => setPin(e.target.value)}
         />
@@ -123,20 +151,34 @@ export function StaffManager({ onQuotaChange }: { onQuotaChange?: () => void }) 
           <div key={s.id} className="staff-card">
             <div>
               <strong>{s.name}</strong>
-              <span className={`role-badge role-${s.role.toLowerCase()}`}>
-                {ROLE_LABELS[s.role]}
-              </span>
+              <div style={{ margin: '0.25rem 0' }}>
+                <span className={`role-badge role-${s.role.toLowerCase()}`}>
+                  {ROLE_LABELS[s.role]}
+                </span>
+                {s.accessPin && <code className="pin-chip">PIN: {s.accessPin}</code>}
+              </div>
               <small className="muted">
                 Ativo desde {new Date(s.createdAt).toLocaleDateString('pt-PT')}
               </small>
             </div>
-            <button
-              type="button"
-              className="btn-link-danger"
-              onClick={() => void handleRemove(s.id)}
-            >
-              Desativar
-            </button>
+            <div className="staff-actions-col">
+              {s.accessPin && (
+                <button
+                  type="button"
+                  className="btn-secondary btn-sm"
+                  onClick={() => void loginDirectlyAs(s.accessPin)}
+                >
+                  Abrir Sessão →
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn-link-danger"
+                onClick={() => void handleRemove(s.id)}
+              >
+                Desativar
+              </button>
+            </div>
           </div>
         ))}
       </div>

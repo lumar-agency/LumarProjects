@@ -2,6 +2,7 @@ import type { PlanQuotaSummary, StockItem, StockUnit } from '@lumarcoffe/shared'
 import React, { useCallback, useEffect, useState } from 'react';
 import { isRunningInSimulatorMode, lanFetch } from '../services/apiClient';
 import { fillSimulatedStockTo99 } from '../services/lanSimulator';
+import { subscribeRealtimeEvents } from '../services/realtimeBus';
 
 export function StockManager({ onQuotaChange }: { onQuotaChange?: () => void }) {
   const [items, setItems] = useState<StockItem[]>([]);
@@ -29,6 +30,9 @@ export function StockManager({ onQuotaChange }: { onQuotaChange?: () => void }) 
 
   useEffect(() => {
     void loadStock();
+    return subscribeRealtimeEvents((ev) => {
+      if (ev === 'stock:updated' || ev === 'order:created') void loadStock();
+    });
   }, [loadStock]);
 
   const handleCreate = async (e: React.FormEvent) => {

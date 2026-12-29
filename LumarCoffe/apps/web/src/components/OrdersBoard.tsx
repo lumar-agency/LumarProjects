@@ -1,7 +1,7 @@
 import type { OrderRecord, OrderStatus } from '@lumarcoffe/shared';
 import { useCallback, useEffect, useState } from 'react';
-import { io } from 'socket.io-client';
-import { isRunningInSimulatorMode, lanFetch } from '../services/apiClient';
+import { lanFetch } from '../services/apiClient';
+import { subscribeRealtimeEvents } from '../services/realtimeBus';
 
 const NEXT_STATUS: Partial<Record<OrderStatus, { next: OrderStatus; label: string }>> = {
   NEW: { next: 'PREPARING', label: 'Iniciar Preparação →' },
@@ -12,6 +12,7 @@ const NEXT_STATUS: Partial<Record<OrderStatus, { next: OrderStatus; label: strin
 export function OrdersBoard() {
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [filter, setFilter] = useState<'ACTIVE' | 'ALL' | 'OFFLINE_SYNC'>('ACTIVE');
+  const [liveFlash, setLiveFlash] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
   const loadOrders = useCallback(async () => {
@@ -27,21 +28,17 @@ export function OrdersBoard() {
   useEffect(() => {
     void loadOrders();
 
-    const onSimUpdate = () => void loadOrders();
-    window.addEventListener('lumarcoffe:sim-updated', onSimUpdate);
-
-    let socket: ReturnType<typeof io> | null = null;
-    if (!isRunningInSimulatorMode()) {
-      socket = io('/', { transports: ['websocket', 'polling'] });
-      socket.on('order:created', () => void loadOrders());
-      socket.on('order:synced', () => void loadOrders());
-      socket.on('order:status_changed', () => void loadOrders());
-    }
-
-    return () => {
-      window.removeEventListener('lumarcoffe:sim-updated', onSimUpdate);
-      socket?.disconnect();
-    };
+    return subscribeRealtimeEvents((ev, payload) => {
+      if (ev === 'order:created') {
+        const info = payload as { tableLabel?: string } | undefined;
+        setLiveFlash(
+          `🔔 Novo pedido acabado de entrar ${info?.tableLabel ? `na ${info.tableLabel}` : ''}!`
+        );
+        void loadOrders();
+      } else if (ev === 'order:synced' || ev === 'order:status_changed') {
+        void loadOrders();
+      }
+    });
   }, [loadOrders]);
 
   const changeStatus = async (id: string, status: OrderStatus) => {
@@ -52,7 +49,7 @@ export function OrdersBoard() {
       });
       await loadOrders();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Inicie sessão de staff para avançar pedidos.');
+      setErr(e instanceof Error ? e.message : 'Toque num PIN de acesso rápido acima para gerir pedidos.');
     }
   };
 
@@ -69,9 +66,15 @@ export function OrdersBoard() {
 
   return (
     <section className="card">
+      {liveFlash && (
+        <div className="alert-success" onClick={() => setLiveFlash(null)}>
+          {liveFlash}
+        </div>
+      )}
+
       <div className="kpi-strip">
         <div className="kpi-card">
-          <span>Pedidos Ativos</span>
+          <span>Pedidos Ativos no Balcão</span>
           <strong>
             {orders.filter((o) => o.status !== 'DELIVERED' && o.status !== 'CANCELLED').length}
           </strong>
@@ -81,16 +84,16 @@ export function OrdersBoard() {
           <strong>{syncedOfflineCount}</strong>
         </div>
         <div className="kpi-card">
-          <span>Volume de Pedidos Registados</span>
+          <span>Volume Registado</span>
           <strong>{(totalRevenueCents / 100).toFixed(2)} €</strong>
         </div>
       </div>
 
       <div className="card-header">
         <div>
-          <h2>🔔 Controlo de Pedidos do Balcão (Tempo Real LAN)</h2>
+          <h2>🔔 Controlo de Pedidos em Tempo Real (Admin & Balcão)</h2>
           <p className="muted">
-            Recebe pedidos da Página do Café na LAN e lotes sincronizados automaticamente de dispositivos offline.
+            Qualquer pedido feito pelo Staff numa mesa ou por um Cliente na página aparece aqui ao vivo em toda a rede.
           </p>
         </div>
         <div className="tabs">
@@ -104,7 +107,7 @@ export function OrdersBoard() {
             className={filter === 'OFFLINE_SYNC' ? 'tab active' : 'tab'}
             onClick={() => setFilter('OFFLINE_SYNC')}
           >
-            Vindos de Offline ({syncedOfflineCount})
+            Sync Offline ({syncedOfflineCount})
           </button>
           <button
             className={filter === 'ALL' ? 'tab active' : 'tab'}
@@ -119,7 +122,7 @@ export function OrdersBoard() {
 
       {visibleOrders.length === 0 ? (
         <div className="empty-state">
-          Nenhum pedido neste filtro. Experimente fazer um pedido na <b>Página do Café</b> (online ou simulando modo offline)!
+          Nenhum pedido pendente neste filtro. Vá a <b>🪑 Disposição & Mesas</b> e toque numa mesa para lançar um pedido!
         </div>
       ) : (
         <div className="orders-grid">
@@ -137,13 +140,13 @@ export function OrdersBoard() {
                       ? '🔄 Sync Offline'
                       : order.origin === 'CAFE_PAGE'
                       ? '📱 Página Café'
-                      : '🖥️ Balcão'}
+                      : '🍽️ Staff Mesa'}
                   </span>
                 </div>
 
                 {order.stockWarning && (
                   <div className="alert-error compact">
-                    ⚠️ Alerta Stock: artigo com stock reduzido à chegada do sync.
+                    ⚠️ Alerta Stock: artigo com stock reduzido à chegada do pedido.
                   </div>
                 )}
 

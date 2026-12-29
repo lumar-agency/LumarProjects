@@ -160,8 +160,11 @@ export async function ordersRoutes(app: FastifyInstance): Promise<void> {
 
       broadcastLanEvent('order:created', {
         orderId: outcome.orderId,
+        tableId: parsed.data.tableId,
         tableLabel: parsed.data.tableLabel,
       });
+      broadcastLanEvent('layout:updated', { tableId: parsed.data.tableId });
+      broadcastLanEvent('stock:updated', { reason: 'order' });
 
       return reply.code(201).send(outcome);
     }
@@ -193,6 +196,8 @@ export async function ordersRoutes(app: FastifyInstance): Promise<void> {
 
       if (newlySynced > 0) {
         broadcastLanEvent('order:synced', { syncedCount: newlySynced });
+        broadcastLanEvent('layout:updated', { reason: 'offline_sync' });
+        broadcastLanEvent('stock:updated', { reason: 'offline_sync' });
       }
 
       const response: OfflineSyncResult = {
@@ -226,6 +231,7 @@ export async function ordersRoutes(app: FastifyInstance): Promise<void> {
         }
       }
       broadcastLanEvent('order:status_changed', { orderId: id, status: parsed.data.status });
+      broadcastLanEvent('layout:updated', { orderId: id });
 
       return { ok: true };
     }

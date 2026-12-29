@@ -1,19 +1,25 @@
 import {
   LUMARCOFFE_EVOLUTION,
   PLAN_PRICING_RULES,
+  type ActiveSession,
   type CafeLayoutPayload,
   type OrderRecord,
   type PlanQuotaSummary,
 } from '@lumarcoffe/shared';
 import { useEffect, useState } from 'react';
+import { QuickPinBar } from '../components/QuickPinBar';
 import { lanFetch } from '../services/apiClient';
 
 export function EvolutionPage({
   onNavigate,
+  onQuickSessionLogin,
+  activeSession,
   pendingOfflineCount,
   onCafeLan,
 }: {
   onNavigate: (target: 'ADMIN' | 'CAFE_PAGE') => void;
+  onQuickSessionLogin: (s: ActiveSession) => void;
+  activeSession: ActiveSession | null;
   pendingOfflineCount: number;
   onCafeLan: boolean;
 }) {
@@ -98,6 +104,16 @@ export function EvolutionPage({
           </div>
         </div>
       </section>
+
+      <div className="card" style={{ marginBottom: '1.25rem' }}>
+        <QuickPinBar
+          activeSession={activeSession}
+          onLoggedIn={(s) => {
+            onQuickSessionLogin(s);
+            onNavigate('ADMIN');
+          }}
+        />
+      </div>
 
       <div className="feature-pillars">
         <div className="pillar-card">

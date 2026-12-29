@@ -14,6 +14,7 @@ export interface LanHealthResponse {
   ok: boolean;
   onCafeLan: boolean;
   simulated?: boolean;
+  lanUrls?: string[];
   cafe: {
     id: string;
     slug: string;

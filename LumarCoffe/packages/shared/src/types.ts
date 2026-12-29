@@ -1,11 +1,22 @@
-export type TableShape = 'ROUND' | 'SQUARE' | 'RECTANGLE' | 'COUNTER';
+export type TableShape =
+  | 'ROUND'
+  | 'SQUARE'
+  | 'RECTANGLE'
+  | 'COUNTER'
+  | 'WALL'
+  | 'DOOR'
+  | 'PILLAR';
+
 export type TableStatus = 'FREE' | 'OCCUPIED' | 'PENDING_ORDER' | 'WAITING_BILL';
+
+export type FloorSurface = 'CREAM_TILE' | 'WARM_WOOD' | 'CONCRETE' | 'TERRACE_GREEN';
 
 export interface FloorZone {
   id: string;
   name: string;
   width: number;
   height: number;
+  surface?: FloorSurface;
   sortOrder: number;
 }
 
@@ -22,6 +33,10 @@ export interface FloorTable {
   seats: number;
   status: TableStatus;
   qrToken: string;
+}
+
+export function isStructuralElement(shape: TableShape): boolean {
+  return shape === 'WALL' || shape === 'DOOR' || shape === 'PILLAR';
 }
 
 export interface CafeLayoutPayload {
@@ -50,8 +65,16 @@ export interface StaffMember {
   id: string;
   name: string;
   role: StaffRole;
+  accessPin?: string;
   isActive: boolean;
   createdAt: string;
+}
+
+export interface QuickPinEntry {
+  id: string;
+  name: string;
+  role: StaffRole;
+  pin: string;
 }
 
 export type OrderStatus = 'NEW' | 'PREPARING' | 'READY' | 'DELIVERED' | 'CANCELLED';

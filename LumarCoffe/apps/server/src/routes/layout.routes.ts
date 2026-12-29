@@ -11,8 +11,11 @@ const saveLayoutSchema = z.object({
     z.object({
       id: z.string().min(1),
       name: z.string().min(1),
-      width: z.number().int().positive(),
-      height: z.number().int().positive(),
+      width: z.number().int().min(320).max(2400),
+      height: z.number().int().min(260).max(1800),
+      surface: z
+        .enum(['CREAM_TILE', 'WARM_WOOD', 'CONCRETE', 'TERRACE_GREEN'])
+        .default('CREAM_TILE'),
       sortOrder: z.number().int(),
     })
   ),
@@ -21,13 +24,13 @@ const saveLayoutSchema = z.object({
       id: z.string().min(1),
       zoneId: z.string().min(1),
       label: z.string().min(1),
-      shape: z.enum(['ROUND', 'SQUARE', 'RECTANGLE', 'COUNTER']),
+      shape: z.enum(['ROUND', 'SQUARE', 'RECTANGLE', 'COUNTER', 'WALL', 'DOOR', 'PILLAR']),
       x: z.number().int(),
       y: z.number().int(),
       width: z.number().int().positive(),
       height: z.number().int().positive(),
       rotation: z.number().int(),
-      seats: z.number().int().positive(),
+      seats: z.number().int().min(0),
       status: z.enum(['FREE', 'OCCUPIED', 'PENDING_ORDER', 'WAITING_BILL']).default('FREE'),
       qrToken: z.string().optional(),
     })
@@ -38,17 +41,17 @@ export async function layoutRoutes(app: FastifyInstance): Promise<void> {
   app.get('/api/layout', async (): Promise<CafeLayoutPayload> => {
     const zones = db
       .prepare(
-        `SELECT id, name, width, height, sort_order as sortOrder
+        `SELECT id, name, width, height, surface, sort_order as sortOrder
          FROM floor_zones ORDER BY sort_order ASC`
       )
-      .all() as FloorZone[];
+      .all<FloorZone>();
 
     const tables = db
       .prepare(
         `SELECT id, zone_id as zoneId, label, shape, x, y, width, height, rotation, seats, status, qr_token as qrToken
          FROM floor_tables`
       )
-      .all() as FloorTable[];
+      .all<FloorTable>();
 
     return { zones, tables };
   });
@@ -67,10 +70,17 @@ export async function layoutRoutes(app: FastifyInstance): Promise<void> {
         db.prepare(`DELETE FROM floor_zones`).run();
 
         const insertZone = db.prepare(
-          `INSERT INTO floor_zones (id, name, width, height, sort_order) VALUES (?, ?, ?, ?, ?)`
+          `INSERT INTO floor_zones (id, name, width, height, surface, sort_order) VALUES (?, ?, ?, ?, ?, ?)`
         );
         for (const zItem of payload.zones) {
-          insertZone.run(zItem.id, zItem.name, zItem.width, zItem.height, zItem.sortOrder);
+          insertZone.run(
+            zItem.id,
+            zItem.name,
+            zItem.width,
+            zItem.height,
+            zItem.surface ?? 'CREAM_TILE',
+            zItem.sortOrder
+          );
         }
 
         const insertTable = db.prepare(

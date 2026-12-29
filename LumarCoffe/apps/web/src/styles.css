@@ -1194,3 +1194,502 @@ textarea {
   font-weight: 600;
   text-decoration: none;
 }
+
+/* ==========================================================
+   v0.2.5 — Touch Drag, Space Limits, Quick PINs & POS Modal
+   ========================================================== */
+
+.topbar-stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.85rem;
+}
+
+.topbar-main-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+/* Quick Access PINs Bar */
+.quick-pins-bar {
+  background: #faf6f0;
+  border: 1px solid #e6dacb;
+  border-radius: 10px;
+  padding: 0.65rem 0.85rem;
+}
+
+.quick-pins-label {
+  font-size: 0.8rem;
+  color: #57463d;
+  margin-bottom: 0.5rem;
+}
+
+.quick-pins-label span {
+  color: #8c7b70;
+}
+
+.quick-pins-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.quick-pin-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: #fff;
+  border: 1.5px solid #dccbb8;
+  border-radius: 9px;
+  padding: 0.42rem 0.72rem;
+  cursor: pointer;
+  font-size: 0.82rem;
+  transition: all 0.14s ease;
+}
+
+.quick-pin-pill:hover {
+  border-color: #b45309;
+  transform: translateY(-1px);
+}
+
+.quick-pin-pill.current {
+  border-color: #16a34a;
+  background: #f0fdf4;
+}
+
+.qp-role {
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 0.12rem 0.42rem;
+  border-radius: 5px;
+  background: #efe7dc;
+  color: #574337;
+}
+
+.role-pill-admin .qp-role { background: #ede9fe; color: #5b21b6; }
+.role-pill-barista .qp-role { background: #fef3c7; color: #92400e; }
+.role-pill-waiter .qp-role { background: #e0f2fe; color: #075985; }
+
+.qp-name {
+  color: #1f1713;
+}
+
+.qp-code {
+  background: #291d18;
+  color: #fde68a;
+  padding: 0.12rem 0.45rem;
+  border-radius: 5px;
+  font-weight: 700;
+  font-size: 0.78rem;
+}
+
+.qp-open {
+  font-weight: 700;
+  color: #b45309;
+  font-size: 0.78rem;
+}
+
+.quick-pin-pill.current .qp-open {
+  color: #15803d;
+}
+
+.quick-pin-err {
+  margin-top: 0.4rem;
+  color: #b91c1c;
+  font-size: 0.8rem;
+}
+
+.pin-chip {
+  background: #291d18;
+  color: #fde68a;
+  padding: 0.14rem 0.48rem;
+  border-radius: 5px;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.staff-actions-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.4rem;
+}
+
+/* LAN Multi-Device Sync Banner & Toast */
+.lan-share-banner {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+  padding: 0.65rem 1rem;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  margin-bottom: 0.9rem;
+}
+
+.lan-share-banner.sim {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #78350f;
+}
+
+.lan-url-chip {
+  background: #064e3b;
+  color: #ecfdf5;
+  padding: 0.15rem 0.5rem;
+  border-radius: 5px;
+  font-weight: 700;
+  margin: 0 0.2rem;
+}
+
+.live-order-toast {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  background: #166534;
+  color: #fff;
+  padding: 0.75rem 1.1rem;
+  border-radius: 10px;
+  margin-bottom: 0.95rem;
+  font-weight: 600;
+  box-shadow: 0 6px 16px rgba(22, 101, 52, 0.25);
+}
+
+/* Floor Editor Mode Toggle & Space Customization */
+.mode-pill-toggle {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.mode-pill {
+  background: #f0e9df;
+  color: #3f312a;
+  border: 1px solid #d6c8b8;
+  padding: 0.52rem 0.9rem;
+  border-radius: 9px;
+  font-weight: 700;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.mode-pill.active-service {
+  background: #15803d;
+  border-color: #15803d;
+  color: #fff;
+}
+
+.mode-pill.active-edit {
+  background: #291d18;
+  border-color: #291d18;
+  color: #fde68a;
+}
+
+.active-zoom {
+  background: #291d18 !important;
+  color: #fff !important;
+}
+
+.space-config-panel {
+  background: #faf6f0;
+  border: 1px solid #e4d8c8;
+  border-radius: 12px;
+  padding: 0.8rem 0.95rem;
+  margin-bottom: 0.9rem;
+}
+
+.space-config-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.field-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #4a3b33;
+}
+
+.floor-scroll-viewport {
+  overflow: auto;
+  max-width: 100%;
+  background: #e9e1d6;
+  padding: 0.75rem;
+  border-radius: 14px;
+  border: 1px solid #d8cbbd;
+}
+
+/* Custom Floor Surfaces */
+.floor-canvas {
+  border: 3px solid #44332a;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35), 0 8px 20px rgba(0, 0, 0, 0.08);
+}
+
+.floor-canvas.surface-warm_wood {
+  background-color: #efe2d0;
+  background-image:
+    linear-gradient(90deg, rgba(146, 94, 48, 0.08) 1px, transparent 1px),
+    radial-gradient(#c7b097 1.1px, transparent 1.1px);
+  background-size: 60px 20px, 20px 20px;
+}
+
+.floor-canvas.surface-cream_tile {
+  background-color: #fcfaf7;
+  background-image:
+    linear-gradient(#e7ded3 1px, transparent 1px),
+    linear-gradient(90deg, #e7ded3 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.floor-canvas.surface-concrete {
+  background-color: #e5e5e4;
+  background-image: radial-gradient(#bdbab6 1.2px, transparent 1.2px);
+  background-size: 20px 20px;
+}
+
+.floor-canvas.surface-terrace_green {
+  background-color: #e9f5ec;
+  background-image: radial-gradient(#a3c9ad 1.3px, transparent 1.3px);
+  background-size: 20px 20px;
+  border-color: #2f5e3d;
+}
+
+.zone-dimensions-watermark {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: rgba(44, 29, 23, 0.55);
+  background: rgba(255, 255, 255, 0.7);
+  padding: 0.15rem 0.5rem;
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+/* CRITICAL FOR TOUCH SCREENS: prevents browser scroll hijacking while dragging tables/limits */
+.floor-canvas.is-editing .floor-table,
+.zone-resize-handle {
+  touch-action: none;
+}
+
+.floor-canvas.is-service .floor-table {
+  cursor: pointer;
+}
+
+.floor-table.is-structural.shape-wall {
+  background: #3f342f;
+  border: 2px solid #1c1412;
+  color: #faf6f0;
+  border-radius: 4px;
+  font-size: 0.7rem;
+}
+
+.floor-table.is-structural.shape-door {
+  background: #fde68a;
+  border: 2px dashed #b45309;
+  color: #78350f;
+  border-radius: 4px;
+  font-size: 0.7rem;
+}
+
+.floor-table.is-structural.shape-pillar {
+  background: #78716c;
+  border: 2px solid #44403c;
+  color: #fff;
+  border-radius: 6px;
+  font-size: 0.68rem;
+}
+
+.zone-resize-handle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  background: #1c1412;
+  color: #fde68a;
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 0.38rem 0.65rem;
+  border-top-left-radius: 9px;
+  cursor: nwse-resize;
+  user-select: none;
+  z-index: 10;
+}
+
+/* Staff Table Order POS Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(18, 12, 10, 0.62);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 1000;
+}
+
+.modal-sheet {
+  background: #fff;
+  width: 100%;
+  max-width: 980px;
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 16px;
+  padding: 1.25rem;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.3);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #ece3d8;
+  padding-bottom: 0.8rem;
+  margin-bottom: 0.9rem;
+}
+
+.modal-eyebrow {
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #b45309;
+  letter-spacing: 0.06em;
+}
+
+.modal-header h3 {
+  margin: 0.15rem 0 0 0;
+  font-size: 1.25rem;
+}
+
+.btn-close {
+  background: #f5efe6;
+  border: 1px solid #d6c8b8;
+  padding: 0.45rem 0.8rem;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.active-table-orders {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  padding: 0.65rem 0.85rem;
+  border-radius: 10px;
+  margin-bottom: 0.9rem;
+  font-size: 0.82rem;
+}
+
+.active-orders-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+}
+
+.active-order-chip {
+  background: #fff;
+  border: 1px solid #fcd34d;
+  padding: 0.2rem 0.55rem;
+  border-radius: 6px;
+}
+
+.modal-body-grid {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 1rem;
+}
+
+@media (max-width: 780px) {
+  .modal-body-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pos-items-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.55rem;
+  max-height: 360px;
+  overflow-y: auto;
+  padding-right: 0.2rem;
+}
+
+.pos-item-btn {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: left;
+  min-height: 76px;
+  padding: 0.65rem 0.75rem;
+  background: #fcfaf7;
+  border: 1.5px solid #e4d8c8;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.pos-item-btn:active {
+  transform: scale(0.98);
+}
+
+.pos-item-btn.in-cart {
+  border-color: #b45309;
+  background: #fffbeb;
+}
+
+.pos-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+}
+
+.pos-qty-badge {
+  background: #b45309;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 0.1rem 0.42rem;
+  border-radius: 999px;
+}
+
+.pos-item-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 0.45rem;
+  font-size: 0.8rem;
+  color: #92400e;
+  font-weight: 700;
+}
+
+.pos-item-bottom small {
+  color: #786c65;
+  font-weight: 500;
+}
+
+.modal-cart {
+  background: #faf7f2;
+  border: 1px solid #e6ddd2;
+  border-radius: 12px;
+  padding: 0.95rem;
+}
+
+.modal-cart h4 {
+  margin: 0 0 0.65rem 0;
+}
+
+.btn-lg {
+  padding: 0.75rem 1rem;
+  font-size: 0.95rem;
+}

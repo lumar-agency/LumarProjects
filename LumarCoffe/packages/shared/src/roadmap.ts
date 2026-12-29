@@ -20,15 +20,15 @@ export const LUMARCOFFE_EVOLUTION: RoadmapMilestone[] = [
     ],
   },
   {
-    version: 'v0.2.0',
-    title: 'Editor Visual de Mesas, Fila Offline & GitHub Pages Live Demo',
-    date: 'Sprint 2 (Atual)',
+    version: 'v0.2.5',
+    title: 'Suporte Tátil Completo, Limites do Espaço, POS por Mesa & Sync Multi-Dispositivo LAN',
+    date: 'Sprint 2.5 (Atual)',
     status: 'DONE',
     highlights: [
-      'Editor visual da disposição do café com múltiplas zonas, snap-to-grid, rotação, estados de mesa e Inspetor Lateral',
-      'Gerador local de Cartão QR Code SVG por mesa para acesso direto à Página do Café (?mesa=...)',
-      'Sincronização Store-and-Forward (IndexedDB): pedidos anotados fora da rede são enviados automaticamente ao entrar na LAN e iniciar sessão',
-      'Simulador Interativo LAN/Offline integrado para preview contínuo da evolução na GitHub Page da lumar.agency',
+      'Arrastar tátil fluido (Pointer Events + touch-action) em smartphones e tablets para mover mesas e elementos',
+      'Personalização completa dos limites do espaço (largura/altura da sala, pavimento, paredes, portas e pilares)',
+      'Modo Operação Staff na Planta: tocar numa mesa abre diretamente o seletor de artigos e envia em tempo real via WebSocket para todos os ecrãs Admin na rede',
+      'PINs de acesso rápido visíveis e clicáveis com 1 toque + Servidor LAN unificado (porta 3000) para todos os dispositivos da rede verem exatamente o mesmo estado',
     ],
   },
   {

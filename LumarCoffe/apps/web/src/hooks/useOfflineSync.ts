@@ -64,6 +64,7 @@ export function useOfflineSync(activeSession: ActiveSession | null) {
 
   return {
     onCafeLan: Boolean(lanInfo?.onCafeLan),
+    lanUrls: lanInfo?.lanUrls ?? [],
     cafeInfo: lanInfo?.cafe ?? null,
     pendingCount: pendingOrders.length,
     pendingOrders,

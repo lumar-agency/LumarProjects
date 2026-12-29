@@ -42,6 +42,7 @@ export function App() {
 
   const {
     onCafeLan,
+    lanUrls,
     cafeInfo,
     pendingCount,
     lastSyncNotice,
@@ -152,6 +153,8 @@ export function App() {
         {view === 'EVOLUTION' && (
           <EvolutionPage
             onNavigate={(target) => navigateTo(target)}
+            onQuickSessionLogin={(s) => setSession(s)}
+            activeSession={session}
             pendingOfflineCount={pendingCount}
             onCafeLan={onCafeLan}
           />
@@ -161,8 +164,11 @@ export function App() {
             session={session}
             onSessionChange={setSession}
             onCafeLan={onCafeLan}
+            lanUrls={lanUrls}
+            cafeId={cafeInfo?.id ?? 'lumar-cafe-01'}
             pendingCount={pendingCount}
             lastSyncNotice={lastSyncNotice}
+            queueOrderOffline={queueOrderOffline}
             onOpenTableInCafePage={(tblId) => navigateTo('CAFE_PAGE', tblId)}
           />
         )}
@@ -176,6 +182,7 @@ export function App() {
             lastSyncNotice={lastSyncNotice}
             queueOrderOffline={queueOrderOffline}
             preselectedTableId={preselectedTableId}
+            onJumpToAdmin={() => navigateTo('ADMIN')}
           />
         )}
       </main>

@@ -11,12 +11,14 @@ import {
   type OrderRecord,
   type OrderStatus,
   type PlanAddonsConfig,
+  type QuickPinEntry,
   type StaffMember,
   type StaffRole,
   type StockItem,
 } from '@lumarcoffe/shared';
+import { notifyLocalSimBroadcast, type RealtimeEventName } from './realtimeBus';
 
-const SIM_DB_KEY = 'lumarcoffe_sim_db_v2';
+const SIM_DB_KEY = 'lumarcoffe_sim_db_v3';
 const SIM_LAN_ONLINE_KEY = 'lumarcoffe_sim_lan_online';
 
 interface SimulatedStaff extends StaffMember {
@@ -54,15 +56,17 @@ function buildInitialSimulatedDb(): SimulatedDatabase {
     },
     layout: {
       zones: [
-        { id: 'zone-interior', name: 'Sala Interior', width: 820, height: 460, sortOrder: 0 },
-        { id: 'zone-esplanada', name: 'Esplanada Solar', width: 820, height: 460, sortOrder: 1 },
-        { id: 'zone-balcao', name: 'Zona Balcão Rápido', width: 820, height: 460, sortOrder: 2 },
+        { id: 'zone-interior', name: 'Sala Interior', width: 820, height: 480, surface: 'WARM_WOOD', sortOrder: 0 },
+        { id: 'zone-esplanada', name: 'Esplanada Solar', width: 860, height: 500, surface: 'TERRACE_GREEN', sortOrder: 1 },
+        { id: 'zone-balcao', name: 'Zona Balcão Rápido', width: 740, height: 380, surface: 'CREAM_TILE', sortOrder: 2 },
       ],
       tables: [
         { id: 'tbl-1', zoneId: 'zone-interior', label: 'Mesa 1', shape: 'SQUARE', x: 50, y: 60, width: 92, height: 92, rotation: 0, seats: 4, status: 'FREE', qrToken: 'qr-lumar-m1' },
         { id: 'tbl-2', zoneId: 'zone-interior', label: 'Mesa 2', shape: 'ROUND', x: 210, y: 60, width: 92, height: 92, rotation: 0, seats: 2, status: 'OCCUPIED', qrToken: 'qr-lumar-m2' },
         { id: 'tbl-3', zoneId: 'zone-interior', label: 'Mesa 3', shape: 'RECTANGLE', x: 370, y: 60, width: 130, height: 88, rotation: 0, seats: 6, status: 'PENDING_ORDER', qrToken: 'qr-lumar-m3' },
-        { id: 'tbl-4', zoneId: 'zone-interior', label: 'Balcão Principal', shape: 'COUNTER', x: 50, y: 280, width: 280, height: 68, rotation: 0, seats: 5, status: 'FREE', qrToken: 'qr-lumar-b1' },
+        { id: 'tbl-4', zoneId: 'zone-interior', label: 'Balcão Principal', shape: 'COUNTER', x: 50, y: 360, width: 280, height: 68, rotation: 0, seats: 5, status: 'FREE', qrToken: 'qr-lumar-b1' },
+        { id: 'wall-1', zoneId: 'zone-interior', label: 'Divisória Vidro', shape: 'WALL', x: 370, y: 240, width: 200, height: 22, rotation: 0, seats: 0, status: 'FREE', qrToken: 'wall-1' },
+        { id: 'door-1', zoneId: 'zone-interior', label: 'Entrada Principal', shape: 'DOOR', x: 660, y: 430, width: 110, height: 26, rotation: 0, seats: 0, status: 'FREE', qrToken: 'door-1' },
         { id: 'tbl-5', zoneId: 'zone-esplanada', label: 'Esplanada 1', shape: 'ROUND', x: 90, y: 90, width: 96, height: 96, rotation: 0, seats: 4, status: 'FREE', qrToken: 'qr-lumar-e1' },
         { id: 'tbl-6', zoneId: 'zone-esplanada', label: 'Esplanada 2', shape: 'ROUND', x: 260, y: 90, width: 96, height: 96, rotation: 0, seats: 4, status: 'FREE', qrToken: 'qr-lumar-e2' },
       ],
@@ -80,9 +84,9 @@ function buildInitialSimulatedDb(): SimulatedDatabase {
       { id: 'stk-10', sku: 'BEB-002', name: 'Água das Pedras 25cl', category: 'Bebidas', priceCents: 140, stockQty: 64, minStockQty: 15, unit: 'un', isVisibleOnPage: true, createdAt: now },
     ],
     staff: [
-      { id: 'stf-1', name: 'Luís Martinho (Gerente)', role: 'ADMIN', pin: '1234', isActive: true, createdAt: now },
-      { id: 'stf-2', name: 'Sofia Costa (Barista)', role: 'BARISTA', pin: '2222', isActive: true, createdAt: now },
-      { id: 'stf-3', name: 'Tiago Silva (Esplanada)', role: 'WAITER', pin: '3333', isActive: true, createdAt: now },
+      { id: 'stf-1', name: 'Luís Martinho (Gerente)', role: 'ADMIN', pin: '1234', accessPin: '1234', isActive: true, createdAt: now },
+      { id: 'stf-2', name: 'Sofia Costa (Barista)', role: 'BARISTA', pin: '2222', accessPin: '2222', isActive: true, createdAt: now },
+      { id: 'stf-3', name: 'Tiago Silva (Esplanada)', role: 'WAITER', pin: '3333', accessPin: '3333', isActive: true, createdAt: now },
     ],
     orders: [
       {
@@ -123,9 +127,9 @@ function readSimDb(): SimulatedDatabase {
   }
 }
 
-function writeSimDb(db: SimulatedDatabase): void {
+function writeSimDb(db: SimulatedDatabase, event: RealtimeEventName = 'layout:updated', payload?: unknown): void {
   localStorage.setItem(SIM_DB_KEY, JSON.stringify(db));
-  window.dispatchEvent(new CustomEvent('lumarcoffe:sim-updated'));
+  notifyLocalSimBroadcast(event, payload);
 }
 
 export function isSimulatedLanConnected(): boolean {
@@ -141,7 +145,7 @@ export function setSimulatedLanConnected(online: boolean): void {
 export function resetSimulatedDatabase(): void {
   localStorage.setItem(SIM_DB_KEY, JSON.stringify(buildInitialSimulatedDb()));
   localStorage.setItem(SIM_LAN_ONLINE_KEY, 'true');
-  window.dispatchEvent(new CustomEvent('lumarcoffe:sim-updated'));
+  notifyLocalSimBroadcast('layout:updated');
 }
 
 export function fillSimulatedStockTo99(): void {
@@ -163,7 +167,7 @@ export function fillSimulatedStockTo99(): void {
     });
     seq += 1;
   }
-  writeSimDb(db);
+  writeSimDb(db, 'stock:updated');
 }
 
 function computeQuota(db: SimulatedDatabase) {
@@ -243,14 +247,27 @@ export async function handleSimulatedLanRequest<T>(
       ok: true,
       onCafeLan: true,
       simulated: true,
+      lanUrls: [],
       cafe: db.cafe,
     } as T;
+  }
+
+  if (path === '/api/auth/quick-pins' && method === 'GET') {
+    const pins: QuickPinEntry[] = db.staff
+      .filter((s) => s.isActive)
+      .map((s) => ({
+        id: s.id,
+        name: s.name,
+        role: s.role,
+        pin: s.pin,
+      }));
+    return { pins } as T;
   }
 
   if (path === '/api/auth/staff-session' && method === 'POST') {
     const member = db.staff.find((s) => s.isActive && s.pin === body.pin);
     if (!member) {
-      throw new Error('PIN inválido (no modo demo use 1234, 2222 ou 3333).');
+      throw new Error('PIN inválido (clique num dos PINs rápidos abaixo).');
     }
     const session: ActiveSession = {
       sessionToken: `sim-staff-${Date.now()}`,
@@ -282,9 +299,9 @@ export async function handleSimulatedLanRequest<T>(
   }
 
   if (path === '/api/layout' && method === 'PUT') {
-    if (!activeSession) throw new Error('Inicie sessão de funcionário (PIN 1234) para guardar a planta.');
+    if (!activeSession) throw new Error('Inicie sessão num dos PINs rápidos para guardar a planta.');
     db.layout = body as CafeLayoutPayload;
-    writeSimDb(db);
+    writeSimDb(db, 'layout:updated');
     return { ok: true } as T;
   }
 
@@ -293,7 +310,7 @@ export async function handleSimulatedLanRequest<T>(
   }
 
   if (path === '/api/stock' && method === 'POST') {
-    if (!activeSession) throw new Error('Inicie sessão de funcionário (PIN 1234) para gerir stock.');
+    if (!activeSession) throw new Error('Inicie sessão num dos PINs rápidos para gerir stock.');
     const check = canAddStockItem(db.addons, db.stock.length);
     if (!check.allowed) {
       throw new Error(check.upgradeHint || 'Limite de artigos do plano atingido.');
@@ -314,39 +331,39 @@ export async function handleSimulatedLanRequest<T>(
       isVisibleOnPage: body.isVisibleOnPage ?? true,
       createdAt: new Date().toISOString(),
     });
-    writeSimDb(db);
+    writeSimDb(db, 'stock:updated');
     return { id, quota: computeQuota(db) } as T;
   }
 
   if (path.startsWith('/api/stock/') && method === 'PATCH') {
-    if (!activeSession) throw new Error('Inicie sessão de funcionário (PIN 1234) para editar stock.');
+    if (!activeSession) throw new Error('Inicie sessão num dos PINs rápidos para editar stock.');
     const id = path.replace('/api/stock/', '');
     const target = db.stock.find((s) => s.id === id);
     if (!target) throw new Error('Artigo não encontrado.');
     if (body.stockQty !== undefined) target.stockQty = Math.max(0, Number(body.stockQty));
     if (body.priceCents !== undefined) target.priceCents = Number(body.priceCents);
     if (body.isVisibleOnPage !== undefined) target.isVisibleOnPage = Boolean(body.isVisibleOnPage);
-    writeSimDb(db);
+    writeSimDb(db, 'stock:updated');
     return { ok: true, quota: computeQuota(db) } as T;
   }
 
   if (path.startsWith('/api/stock/') && method === 'DELETE') {
-    if (!activeSession) throw new Error('Inicie sessão de funcionário (PIN 1234) para remover artigos.');
+    if (!activeSession) throw new Error('Inicie sessão num dos PINs rápidos para remover artigos.');
     const id = path.replace('/api/stock/', '');
     db.stock = db.stock.filter((s) => s.id !== id);
-    writeSimDb(db);
+    writeSimDb(db, 'stock:updated');
     return { ok: true, quota: computeQuota(db) } as T;
   }
 
   if (path === '/api/staff' && method === 'GET') {
     const activeStaff = db.staff
       .filter((s) => s.isActive)
-      .map(({ pin: _pin, ...rest }) => rest);
+      .map(({ pin, ...rest }) => ({ ...rest, accessPin: pin }));
     return { staff: activeStaff, quota: computeQuota(db) } as T;
   }
 
   if (path === '/api/staff' && method === 'POST') {
-    if (!activeSession) throw new Error('Inicie sessão de gerente (PIN 1234) para adicionar funcionários.');
+    if (!activeSession) throw new Error('Inicie sessão de gerente para adicionar funcionários.');
     const activeCount = db.staff.filter((s) => s.isActive).length;
     const check = canAddStaffMember(db.addons, activeCount);
     if (!check.allowed) {
@@ -358,10 +375,11 @@ export async function handleSimulatedLanRequest<T>(
       name: body.name,
       role: body.role as StaffRole,
       pin: body.pin,
+      accessPin: body.pin,
       isActive: true,
       createdAt: new Date().toISOString(),
     });
-    writeSimDb(db);
+    writeSimDb(db, 'staff:updated');
     return { id, quota: computeQuota(db) } as T;
   }
 
@@ -374,7 +392,7 @@ export async function handleSimulatedLanRequest<T>(
     }
     const member = db.staff.find((s) => s.id === id);
     if (member) member.isActive = false;
-    writeSimDb(db);
+    writeSimDb(db, 'staff:updated');
     return { ok: true, quota: computeQuota(db) } as T;
   }
 
@@ -386,8 +404,13 @@ export async function handleSimulatedLanRequest<T>(
     if (!activeSession) throw new Error('Sessão necessária para submeter pedido direto na LAN.');
     const origin: OrderOrigin =
       activeSession.actorType === 'STAFF' ? 'STAFF_POS' : 'CAFE_PAGE';
-    const outcome = persistSimOrder(db, body as OfflineOrderEnvelope, origin);
-    writeSimDb(db);
+    const env = body as OfflineOrderEnvelope;
+    const outcome = persistSimOrder(db, env, origin);
+    writeSimDb(db, 'order:created', {
+      orderId: outcome.orderId,
+      tableId: env.tableId,
+      tableLabel: env.tableLabel,
+    });
     return outcome as T;
   }
 
@@ -407,7 +430,7 @@ export async function handleSimulatedLanRequest<T>(
         stockWarning: outcome.stockWarning,
       });
     }
-    writeSimDb(db);
+    writeSimDb(db, 'order:synced', { syncedCount });
     return { syncedCount, results } as T;
   }
 
@@ -421,7 +444,7 @@ export async function handleSimulatedLanRequest<T>(
         const tbl = db.layout.tables.find((t) => t.id === ord.tableId);
         if (tbl) tbl.status = 'OCCUPIED';
       }
-      writeSimDb(db);
+      writeSimDb(db, 'order:status_changed', { orderId: id, status: ord.status });
     }
     return { ok: true } as T;
   }
@@ -439,7 +462,7 @@ export async function handleSimulatedLanRequest<T>(
       extraStockPacks: body.extraStockPacks >= 1 ? 1 : 0,
       extraStaffSeats: Math.max(0, Number(body.extraStaffSeats ?? 0)),
     };
-    writeSimDb(db);
+    writeSimDb(db, 'layout:updated');
     return {
       addons: db.addons,
       quota: computeQuota(db),

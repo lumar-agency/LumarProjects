@@ -1,13 +1,16 @@
-import type {
-  ActiveSession,
-  CafeLayoutPayload,
-  FloorTable,
-  OfflineOrderEnvelope,
-  OrderLineInput,
-  StockItem,
+import {
+  isStructuralElement,
+  type ActiveSession,
+  type CafeLayoutPayload,
+  type FloorTable,
+  type OfflineOrderEnvelope,
+  type OrderLineInput,
+  type StockItem,
 } from '@lumarcoffe/shared';
 import { useEffect, useState } from 'react';
+import { QuickPinBar } from '../components/QuickPinBar';
 import { lanFetch, saveActiveSession } from '../services/apiClient';
+import { subscribeRealtimeEvents } from '../services/realtimeBus';
 import type { LanHealthResponse } from '../services/syncEngine';
 
 const MENU_CACHE_KEY = 'lumarcoffe_cached_menu';
@@ -23,6 +26,7 @@ export function CafePublicPage({
   lastSyncNotice,
   queueOrderOffline,
   preselectedTableId,
+  onJumpToAdmin,
 }: {
   session: ActiveSession | null;
   onSessionChange: (s: ActiveSession | null) => void;
@@ -32,6 +36,7 @@ export function CafePublicPage({
   lastSyncNotice: string | null;
   queueOrderOffline: (order: OfflineOrderEnvelope) => Promise<void>;
   preselectedTableId?: string;
+  onJumpToAdmin?: () => void;
 }) {
   const [tables, setTables] = useState<FloorTable[]>(() => {
     const raw = localStorage.getItem(TABLES_CACHE_KEY);
@@ -59,27 +64,35 @@ export function CafePublicPage({
       localStorage.setItem(CAFE_ID_CACHE_KEY, cafeInfo.id);
     }
 
-    lanFetch<CafeLayoutPayload>('/api/layout')
-      .then((data) => {
-        setTables(data.tables);
-        localStorage.setItem(TABLES_CACHE_KEY, JSON.stringify(data.tables));
-        if (!selectedTableId && data.tables[0]) {
-          setSelectedTableId(preselectedTableId || data.tables[0].id);
-        }
-      })
-      .catch(() => {
-        if (!selectedTableId && tables[0]) {
-          setSelectedTableId(tables[0].id);
-        }
-      });
+    const refreshPublicData = () => {
+      lanFetch<CafeLayoutPayload>('/api/layout')
+        .then((data) => {
+          const customerTables = data.tables.filter((t) => !isStructuralElement(t.shape));
+          setTables(customerTables);
+          localStorage.setItem(TABLES_CACHE_KEY, JSON.stringify(customerTables));
+          if (!selectedTableId && customerTables[0]) {
+            setSelectedTableId(preselectedTableId || customerTables[0].id);
+          }
+        })
+        .catch(() => {
+          if (!selectedTableId && tables[0]) {
+            setSelectedTableId(tables[0].id);
+          }
+        });
 
-    lanFetch<{ items: StockItem[] }>('/api/stock')
-      .then((data) => {
-        const visible = data.items.filter((i) => i.isVisibleOnPage);
-        setMenu(visible);
-        localStorage.setItem(MENU_CACHE_KEY, JSON.stringify(visible));
-      })
-      .catch(() => {});
+      lanFetch<{ items: StockItem[] }>('/api/stock')
+        .then((data) => {
+          const visible = data.items.filter((i) => i.isVisibleOnPage);
+          setMenu(visible);
+          localStorage.setItem(MENU_CACHE_KEY, JSON.stringify(visible));
+        })
+        .catch(() => {});
+    };
+
+    refreshPublicData();
+    return subscribeRealtimeEvents((ev) => {
+      if (ev === 'layout:updated' || ev === 'stock:updated') refreshPublicData();
+    });
   }, [cafeInfo?.id, onCafeLan]);
 
   const startTableSession = async () => {
@@ -323,6 +336,16 @@ export function CafePublicPage({
               : '📥 Anotar Pedido Offline (Auto-Sync ao Iniciar Sessão)'}
           </button>
         </aside>
+      </div>
+
+      <div className="card" style={{ marginTop: '1rem' }}>
+        <QuickPinBar
+          activeSession={session}
+          onLoggedIn={(nextSession) => {
+            onSessionChange(nextSession);
+            onJumpToAdmin?.();
+          }}
+        />
       </div>
     </div>
   );
