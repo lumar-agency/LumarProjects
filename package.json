@@ -1,0 +1,14 @@
+{
+  "name": "lumar-projects-root",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Repositório público de produtos e projetos próprios da lumar.agency",
+  "scripts": {
+    "install:coffe": "npm --prefix LumarCoffe install",
+    "dev": "npm --prefix LumarCoffe run dev",
+    "build": "npm --prefix LumarCoffe run build",
+    "build:pages": "npm --prefix LumarCoffe run build:pages",
+    "test": "npm --prefix LumarCoffe test",
+    "lan:ip": "npm --prefix LumarCoffe run lan:ip"
+  }
+}

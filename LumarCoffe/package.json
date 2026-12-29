@@ -1,0 +1,24 @@
+{
+  "name": "lumarcoffe-monorepo",
+  "version": "0.2.0",
+  "private": true,
+  "description": "LumarCoffe — Sistema Local-First de Gestão para Cafés (LAN + Offline Sync + Freemium Quotas) by lumar.agency",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run build --workspace=@lumarcoffe/shared && npm run dev:all",
+    "dev:all": "npx concurrently -n SERVER,WEB -c green,amber \"npm run dev --workspace=@lumarcoffe/server\" \"npm run dev --workspace=@lumarcoffe/web\"",
+    "build": "npm run build --workspace=@lumarcoffe/shared && npm run build --workspace=@lumarcoffe/server && npm run build --workspace=@lumarcoffe/web",
+    "build:pages": "npm run build --workspace=@lumarcoffe/shared && npm run build --workspace=@lumarcoffe/web",
+    "start": "npm run start --workspace=@lumarcoffe/server",
+    "typecheck": "npm run build --workspace=@lumarcoffe/shared && npm run typecheck --workspace=@lumarcoffe/server && npm run typecheck --workspace=@lumarcoffe/web",
+    "test": "npm run build --workspace=@lumarcoffe/shared && npm run test --workspace=@lumarcoffe/shared && npm run test --workspace=@lumarcoffe/server",
+    "lan:ip": "node scripts/show-lan-ip.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.7.3"
+  }
+}

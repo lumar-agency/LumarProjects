@@ -1,0 +1,9 @@
+{
+  "name": "LumarCoffe — Sistema Local para Cafés",
+  "short_name": "LumarCoffe",
+  "description": "Disposição do café, stock até 100 artigos grátis, 5 funcionários e pedidos LAN com sync offline — by lumar.agency.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f6f2ec",
+  "theme_color": "#2c1a12"
+}
